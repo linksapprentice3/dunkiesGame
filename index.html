@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>HTML5 Canvas Dodge Game</title>
+  <style>
+    body {
+      margin: 0;
+      background: white;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      color: #fff;
+      font-family: sans-serif;
+    }
+    canvas {
+      background: blue;
+      border: 3px solid green;
+      box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="gameCanvas" width="480" height="600"></canvas>
+
+<script>
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  // Game state
+  let score = 0;
+  let gameOver = false;
+  let keys = {};
+
+  // Player object
+  const player = {
+    x: canvas.width / 2 - 20,
+    y: canvas.height - 60,
+    width: 40,
+    height: 40,
+    speed: 6,
+    color: '#0f3460'
+  };
+
+  // Obstacles array
+  let enemies = [];
+  let circles = [];
+  let spawnTimer = 0;
+  let spawnCircleTimer = 0;
+  // Input listeners
+  window.addEventListener('keydown', (e) => {
+    keys[e.code] = true;
+    if (gameOver && e.code === 'Space') resetGame();
+  });
+  window.addEventListener('keyup', (e) => keys[e.code] = false);
+
+  function resetGame() {
+    score = 0;
+    enemies = [];
+	circles = [];
+    player.x = canvas.width / 2 - 20;
+    gameOver = false;
+    requestAnimationFrame(gameLoop);
+  }
+
+  function spawnEnemy() {
+    const size = Math.random() * 30 + 20;
+    enemies.push({
+      x: Math.random() * (canvas.width - size),
+      y: -size,
+      width: size,
+      height: size,
+      speed: Math.random() * 3 + 3 + (score * 0.05), // Gets faster over time
+      color: '#e94560'
+    });
+  }
+  
+  function spawnCircle(){
+   
+	circles.push({
+	  x:player.x + player.width/2,
+	  y:player.y,
+	  width: 20,
+	  height: 20,
+	  speed: 20,
+	  color: "white"
+	});
+
+	}
+
+  function update() {
+    // Move player
+    if (keys['ArrowLeft'] && player.x > 0) player.x -= player.speed;
+    if (keys['ArrowRight'] && player.x + player.width < canvas.width) player.x += player.speed;
+	if (keys['ArrowDown'] && player.y > 0){ player.y += player.speed;}
+	if (keys['ArrowUp'] &&  player.y + player.height < canvas.height) player.y -= player.speed;
+
+    //spawn circle
+	if (keys['Space']){
+	   spawnCircleTimer ++;
+	   if (spawnCircleTimer % 2){
+	      spawnCircle();
+	   }
+    }
+    // Spawn enemies
+    spawnTimer++;
+    if (spawnTimer > 35) {
+      spawnEnemy();
+      spawnTimer = 0;
+    }
+
+    // Update enemies & check collisions
+    for (let i = enemies.length - 1; i >= 0; i--) {
+      let e = enemies[i];
+      e.y += e.speed;
+
+      // Axis-Aligned Bounding Box (AABB) collision detection
+      if (
+        player.x < e.x + e.width &&
+        player.x + player.width > e.x &&
+        player.y < e.y + e.height &&
+        player.y + player.height > e.y
+      ) {
+        gameOver = true;
+      }
+
+      // Remove off-screen enemies and increase score
+      if (e.y > canvas.height) {
+        enemies.splice(i, 1);
+        score++;
+      }
+    }
+	
+	//Update circles
+	for (let i = circles.length -1; i >= 0 ; i--){
+     	let c = circles[i];
+		//console.log(c.y);
+	    c.y -= 10;
+	  for (let j = enemies.length -1; j >= 0; j -- ){
+	     let e = enemies [j];
+	     let collided = checkCircleSquareCollision(c, e);
+         if (collided){
+		     enemies.splice(j, 1);
+		 }
+	  }
+	}	
+	player.x + player.width/2, player.y;
+  }
+  
+        function checkCircleSquareCollision(circle, square) {
+         // 1. Find the closest point on the square to the circle's center
+         const closestX = Math.max(square.x, Math.min(circle.x, square.x + square.width));
+         const closestY = Math.max(square.y, Math.min(circle.y, square.y + square.width));
+
+         // 2. Calculate the distance between the circle's center and this closest point
+         const distanceX = circle.x - closestX;
+         const distanceY = circle.y - closestY;
+
+         // 3. Use squared distance to avoid an expensive Math.sqrt() call
+         const distanceSquared = (distanceX * distanceX) + (distanceY * distanceY);
+         let collided = distanceSquared < (circle.width/2 * circle.width/2);
+		 console.log (distanceSquared, circle, square);
+		 if (collided)
+		 console.log(collided);
+		 return collided;
+      }
+
+  function draw() {
+    // Clear canvas
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Draw player
+    ctx.fillStyle = '#4ecca3';
+    ctx.fillRect(player.x, player.y, player.width, player.height);
+
+    // Draw enemies
+    enemies.forEach(e => {
+      ctx.fillStyle = e.color;
+      ctx.fillRect(e.x, e.y, e.width, e.height);
+    });
+	
+	circles.forEach(c => {
+		ctx.beginPath();
+        ctx.arc(c.x, c.y, 20, 0, 2 * Math.PI);
+        ctx.fillStyle="#ffffff";
+        ctx.fill();
+	});
+/*
+    // Draw score
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '20px Arial';
+    ctx.textAlign = 'left';
+    ctx.fillText(`Score: ${score}`, 15, 30);
+*/
+    // Draw Game Over screen
+    if (gameOver) {
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.75)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '36px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText('GAME OVER', canvas.width / 2, canvas.height / 2 - 20);
+
+      ctx.font = '18px Arial';
+    //  ctx.fillText(`Final Score: ${score}`, canvas.width / 2, canvas.height / 2 + 20);
+      ctx.fillText('Press SPACE to restart', canvas.width / 2, canvas.height / 2 + 55);
+    }
+  }
+
+  function gameLoop() {
+    if (!gameOver) {
+      update();
+      draw();
+      requestAnimationFrame(gameLoop);
+    } else {
+      draw(); // Render final Game Over frame
+    }
+  }
+
+  // Start the game
+  requestAnimationFrame(gameLoop);
+</script>
+</body>
+</html>
