@@ -19,13 +19,27 @@
       border: 3px solid green;
       box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
     }
+	.canvas-container{
+     display: flex;
+    flex-direction: column; /* Stacks items vertically */
+    align-items: center; "
+	}
   </style>
 </head>
 <body>
 
-<canvas id="gameCanvas" width="480" height="600"></canvas>
+<script src="https://cdn.jsdelivr.net/npm/gifler@0.1.0/gifler.min.js"></script>
 
+<div class="canvas-container">
+<canvas id="gameCanvas" width="480" height="600"></canvas>
+<button id="fire-away">FIRE AWAY</button>
+</div>
 <script>
+   const button = document.getElementById('fire-away');
+    button.addEventListener('click', (event) => {
+       spawnCircle();
+   });
+   
   const canvas = document.getElementById('gameCanvas');
   const ctx = canvas.getContext('2d');
 
@@ -52,10 +66,48 @@
   // Input listeners
   window.addEventListener('keydown', (e) => {
     keys[e.code] = true;
-    if (gameOver && e.code === 'Space') resetGame();
+    if (gameOver) resetGame();
+  });
+    window.addEventListener('mousedown', (e) => {
+    keys[e.code] = true;
+    if (gameOver) resetGame();
   });
   window.addEventListener('keyup', (e) => keys[e.code] = false);
+  
+  mouseDownForPlayer();
+  
+ function mouseDownForPlayer(){
+    let holdInterval;
 
+    function startRepeating(e) {
+       if (e.button !== 0) return;
+	   
+	     // 1. Get the canvas's position relative to the viewport
+  const rect = canvas.getBoundingClientRect();
+
+  // 2. Subtract the canvas's top/left offsets from clientX/clientY
+  const x = event.clientX - rect.left;
+
+       // Optional: trigger once immediately on press
+       holdInterval = setInterval(() => {
+       if (x < player.x)
+       player.x -= player.speed;
+	   else
+	   player.x += player.speed;
+      // Put your repeating logic here
+      }, 20); // Runs every 100ms
+   }
+
+   function stopRepeating() {
+      clearInterval(holdInterval);
+   }
+
+    canvas.addEventListener('mousedown', startRepeating);
+   canvas.addEventListener('mouseup', stopRepeating);
+    canvas.addEventListener('mouseleave', stopRepeating);
+
+
+}
   function resetGame() {
     score = 0;
     enemies = [];
@@ -211,9 +263,10 @@
 
       ctx.font = '18px Arial';
     //  ctx.fillText(`Final Score: ${score}`, canvas.width / 2, canvas.height / 2 + 20);
-      ctx.fillText('Press SPACE to restart', canvas.width / 2, canvas.height / 2 + 55);
+      ctx.fillText('Press any key to restart', canvas.width / 2, canvas.height / 2 + 55);
     }
-  }
+	
+ }
 
   function gameLoop() {
     if (!gameOver) {
@@ -227,6 +280,7 @@
 
   // Start the game
   requestAnimationFrame(gameLoop);
+
 </script>
 </body>
 </html>
