@@ -103,7 +103,9 @@
    }
 
     canvas.addEventListener('mousedown', startRepeating);
+	canvas.addEventListener('pointerdown', startRepeating);
    canvas.addEventListener('mouseup', stopRepeating);
+   canvas.addEventListener('pointerup', stopRepeating);
     canvas.addEventListener('mouseleave', stopRepeating);
 
 
