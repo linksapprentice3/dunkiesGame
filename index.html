@@ -102,10 +102,11 @@
 
     //spawn circle
 	if (keys['Space']){
-	   spawnCircleTimer ++;
-	   if (spawnCircleTimer % 2){
-	      spawnCircle();
+	   if (spawnCircleTimer % 7 == 0){
+	   spawnCircle();
 	   }
+	   spawnCircleTimer++;
+
     }
     // Spawn enemies
     spawnTimer++;
@@ -146,6 +147,7 @@
 	     let collided = checkCircleSquareCollision(c, e);
          if (collided){
 		     enemies.splice(j, 1);
+			 circles.splice(i, 1);
 		 }
 	  }
 	}	
@@ -164,9 +166,9 @@
          // 3. Use squared distance to avoid an expensive Math.sqrt() call
          const distanceSquared = (distanceX * distanceX) + (distanceY * distanceY);
          let collided = distanceSquared < (circle.width/2 * circle.width/2);
-		 console.log (distanceSquared, circle, square);
+		 //console.log (distanceSquared, circle, square);
 		 if (collided)
-		 console.log(collided);
+		 //console.log(collided);
 		 return collided;
       }
 
